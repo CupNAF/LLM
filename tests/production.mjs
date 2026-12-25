@@ -31,17 +31,26 @@ try {
       document.querySelector('canvas').getContext('2d') ? 'canvas' : 'webgl',
     )
     assert.equal(active, renderer)
-    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true))
     await page.waitForFunction(() => navigator.serviceWorker.controller)
     const cache = await page.evaluate(async () => {
       const k = await caches.keys(),
         cache = await caches.open(k[0])
       const keys = await cache.keys()
+      const track = await cache.match('./audio/show.mp3')
       const audio = await fetch('./audio/show.mp3', { headers: { Range: 'bytes=0-100' } })
-      return { files: keys.length, bytes: (await audio.arrayBuffer()).byteLength }
+      return {
+        files: keys.length,
+        fullStatus: track?.status,
+        fullSize: (await track?.arrayBuffer())?.byteLength,
+        rangeStatus: audio.status,
+        bytes: (await audio.arrayBuffer()).byteLength,
+      }
     })
     console.log(active, cache)
     assert.ok(cache.files > 36)
+    assert.equal(cache.fullStatus, 200)
+    assert.equal(cache.fullSize, fs.statSync('dist/audio/show.mp3').size)
+    assert.equal(cache.rangeStatus, 206)
     assert.equal(cache.bytes, 101)
     await page.context().setOffline(true)
     await page.reload()

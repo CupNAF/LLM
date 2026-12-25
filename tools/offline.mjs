@@ -5,7 +5,7 @@ const files = fs
   .filter((f) => fs.statSync('dist/' + f).isFile() && f !== 'sw.js')
   .map((f) => './' + f.replaceAll('\\', '/'))
   .sort()
-const h = createHash('sha256')
+const h = createHash('sha256').update('full-audio-v1')
 for (const file of files) h.update(file).update(fs.readFileSync('dist/' + file))
 fs.writeFileSync(
   'dist/sw.js',
@@ -13,9 +13,20 @@ fs.writeFileSync(
 const prefix='show-'+self.registration.scope+'-'
 const version=prefix+'${h.digest('hex').slice(0, 12)}'
 const paths=${JSON.stringify(files)}
-self.addEventListener('install',event=>event.waitUntil(
- caches.open(version).then(cache=>cache.addAll(paths)).then(()=>self.skipWaiting())
-))
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+  const cache=await caches.open(version)
+  // The audio element may already be loading the same URL with a Range
+  // header. A 206 response cannot be inserted into Cache Storage.
+  await cache.addAll(paths.filter(path=>!path.endsWith('.mp3')))
+  for(const path of paths.filter(path=>path.endsWith('.mp3'))){
+    const url=new URL(path,self.registration.scope)
+    url.searchParams.set('precache',version.slice(-12))
+    const track=await fetch(url,{cache:'reload'})
+    if(track.status!==200)throw new Error('Expected the complete audio file, got '+track.status)
+    await cache.put(path,track)
+  }
+  await self.skipWaiting()
+})()))
 self.addEventListener('activate',event=>event.waitUntil(
  caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(prefix)&&k!==version).map(k=>caches.delete(k)))).then(()=>self.clients.claim())
 ))
