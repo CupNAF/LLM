@@ -1,10 +1,21 @@
 
 const prefix='show-'+self.registration.scope+'-'
-const version=prefix+'e64eaa0b02e8'
+const version=prefix+'696095cacf3e'
 const paths=["./art/actors.json","./art/actors.png","./art/armL.webp","./art/armR.webp","./art/body.webp","./art/eyes.webp","./art/face.webp","./art/fingerL.webp","./art/fingerR.webp","./art/glove.webp","./art/glow.png","./art/grain.webp","./art/handL.webp","./art/handR.webp","./art/hat.webp","./art/head.webp","./art/host.webp","./art/jaw.webp","./art/left.webp","./art/lid.webp","./art/logo.png","./art/marks.webp","./art/mic.png","./art/note.png","./art/pink.png","./art/rail.webp","./art/right.webp","./art/shade.png","./art/shoulder.webp","./art/smile.webp","./art/spark.png","./art/stage.webp","./art/star.png","./art/warning.png","./art/wave.png","./assets/caprasimo-latin-400-normal-CPOhBPz8.woff","./assets/caprasimo-latin-400-normal-u3avbpQ7.woff2","./assets/index-C2eWh5Ds.js","./assets/index-mOO1YVu5.css","./assets/lilita-one-latin-400-normal-87r-Z-Re.woff2","./assets/lilita-one-latin-400-normal-DXkechA3.woff","./audio/show.mp3","./fonts/Caprasimo-LICENSE.txt","./fonts/Lilita-One-LICENSE.txt","./icon-192.png","./icon-512.png","./index.html","./manifest.webmanifest"]
-self.addEventListener('install',event=>event.waitUntil(
- caches.open(version).then(cache=>cache.addAll(paths)).then(()=>self.skipWaiting())
-))
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+  const cache=await caches.open(version)
+  // The audio element may already be loading the same URL with a Range
+  // header. A 206 response cannot be inserted into Cache Storage.
+  await cache.addAll(paths.filter(path=>!path.endsWith('.mp3')))
+  for(const path of paths.filter(path=>path.endsWith('.mp3'))){
+    const url=new URL(path,self.registration.scope)
+    url.searchParams.set('precache',version.slice(-12))
+    const track=await fetch(url,{cache:'reload'})
+    if(track.status!==200)throw new Error('Expected the complete audio file, got '+track.status)
+    await cache.put(path,track)
+  }
+  await self.skipWaiting()
+})()))
 self.addEventListener('activate',event=>event.waitUntil(
  caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(prefix)&&k!==version).map(k=>caches.delete(k)))).then(()=>self.clients.claim())
 ))
