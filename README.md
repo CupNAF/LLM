@@ -1,5 +1,7 @@
 # FNAF: Midnight Mayhem · Demo v0.1
 
+**[Играть на GitHub Pages](https://cupnaf.github.io/LLM/)**
+
 В роли Хэлпи выдержите три фазы шоу Фредди в пиццерии. У Хэлпи три сердца, у Фредди 1000 HP. На 700 и 350 HP Фредди меняет тактику. Игра рассчитана на горизонтальный экран.
 
 ![Главное меню](docs/menu.jpg)
@@ -44,15 +46,31 @@ npm run dev
 | `npm test` | Меню, бой, результат, повтор, клавиатура и мультитач |
 | `npm run test:dodge` | Полное прохождение с уклонениями через игровой ввод |
 | `npm run test:prod` | Офлайн-тест готовой веб-сборки из `dist/` |
+| `node tests/pages.mjs` | Проверка опубликованной игры, кэша музыки, офлайн-боя и сенсорного ввода |
 | `npm run test:file` | Тест содержимого автономного HTML без сети |
 
 Тесты ищут Chromium в `CHROMIUM`, затем в `/usr/bin/chromium`. В остальных случаях установите браузер командой `npx playwright install chromium`. Каталог `test-output/` заполняется при запуске тестов.
 
 ## Публикация через GitHub Pages
 
-1. В репозитории выберите **Settings → Pages → Build and deployment → Source → GitHub Actions**.
-2. Перенесите код и файл `.github/workflows/pages.yml` в `main`. Workflow запустится при изменении этой ветки. Возможен также ручной запуск из **Actions → Deploy Midnight Mayhem to GitHub Pages**.
-3. После успешного шага **Deploy** откройте адрес из окружения **github-pages**. Для стандартного адреса этого проекта ожидается `https://cupnaf.github.io/LLM/`. Убедитесь, что публикация завершилась, прежде чем передавать адрес игрокам.
+Игра доступна по адресу https://cupnaf.github.io/LLM/. GitHub Pages публикует содержимое корня ветки [gh-pages](https://github.com/CupNAF/LLM/tree/gh-pages). В ней хранятся файлы сборки и маркер `.nojekyll`. Для обновления игры выполните из чистой рабочей копии следующие команды. Для синхронизации нужен rsync. Путь `../midnight-pages` должен быть свободен.
+
+```sh
+set -e
+npm run build
+npm run test:prod
+git fetch origin gh-pages
+git worktree add --detach ../midnight-pages origin/gh-pages
+rsync -a --delete --exclude=.git --exclude=.nojekyll dist/ ../midnight-pages/
+git -C ../midnight-pages add -A
+git -C ../midnight-pages commit -m "Update Midnight Mayhem"
+git -C ../midnight-pages push origin HEAD:gh-pages
+git worktree remove ../midnight-pages
+```
+
+Дождитесь успешного завершения **pages build and deployment** в GitHub Actions. Проверьте обновлённый сайт командой `node tests/pages.mjs`.
+
+Также предусмотрен ручной сценарий `.github/workflows/pages.yml` для репозиториев, в которых источником публикации выбран **GitHub Actions**. Для текущей публикации из ветки менять настройки не требуется.
 
 Пути относительные. Для другого статического хостинга скопируйте всё содержимое `dist/` в одну папку сайта. Для локального файла используйте автономный экспорт. Веб-версия регистрирует сервис-воркер при первом запуске по HTTPS или на localhost. Дождитесь загрузки игры перед отключением сети. Для установки на Android выберите в браузере «Установить приложение» или «Добавить на главный экран». На iOS используйте Safari → «Поделиться» → «На экран Домой».
 
