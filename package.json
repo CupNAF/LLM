@@ -1,0 +1,30 @@
+{
+  "name": "midnight-mayhem",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "art": "node tools/extract.mjs && node tools/design.mjs",
+    "dev": "vite --host 0.0.0.0 --port 3000",
+    "build": "tsc --noEmit && vite build && node tools/offline.mjs",
+    "preview": "vite preview --host 0.0.0.0 --port 3000",
+    "test": "node tests/battle.mjs",
+    "test:prod": "node tests/production.mjs",
+    "standalone": "npm run build && node tools/standalone.mjs",
+    "test:dodge": "node tests/dodge.mjs",
+    "test:file": "node tests/file.mjs"
+  },
+  "dependencies": {
+    "phaser": "^3.90.0"
+  },
+  "devDependencies": {
+    "@fontsource/caprasimo": "^5.3.1",
+    "@fontsource/lilita-one": "^5.3.1",
+    "opentype.js": "^1.3.4",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "sharp": "^0.34.5",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  }
+}
